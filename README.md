@@ -1,94 +1,72 @@
-# jc000001-lotify - Bot de Monitoreo de Lotes de TIE para Telegram 🚀
+# Lotify
 
-Este bot de Telegram monitorea los lotes publicados en [Extranjería Murcia](https://www.extranjeriamurcia.com/lotes-recibidos) para una comisaría específica y envía notificaciones. Si el lote alcanza o supera el objetivo definido, envía alertas intensivas hasta que confirmes haberlo leído.
+Independent Python utility that monitors publicly listed TIE (Foreigner Identity Card) batch numbers in Murcia, Spain, and sends notifications to a configured Telegram chat. It is intended to reduce repetitive manual checks of batch information. It does not book appointments, access private government data, or claim affiliation with public authorities.
 
-## Características ✨
-- Notificaciones regulares cada 8 horas si no se cumple el objetivo.
-- Notificaciones intensivas cada 5 minutos cuando se alcanza el objetivo.
-- Mensajes personalizados con emojis para facilitar la comunicación.
+## Features
 
-## Requisitos 🛠️
+- Select a police station and target batch number via environment variables.
+- Periodic updates and a goal notification when the published batch reaches the configured target.
+- Optional repeat alerts, disabled by default to avoid unnecessary messages.
+- Configurable, conservative polling; HTTP timeouts and retry delays.
+- Offline unit tests, GitHub Actions configuration and Docker support.
 
-- Python 3.10 o superior
-- Cuenta en [Telegram](https://telegram.org) y un bot configurado con `@BotFather`
-- [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli) (si despliegas en Heroku)
+## Quick start
 
-## Instalación y Configuración ⚙️
+Requires Python 3.10+ (3.12 recommended) and a Telegram bot created with BotFather. Start a conversation with your bot and configure the intended chat ID.
 
-### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/tu_usuario/tu_repositorio.git
-cd tu_repositorio
+git clone https://github.com/jcuervom/jc000001-lotify.git
+cd jc000001-lotify
+python3 -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-### 2. Crear un entorno virtual (opcional)
+Edit `.env` with your own settings, then run `python bot.py`.
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `TARGET_LOT` | Positive target batch number | required |
+| `TARGET_COMISARIA` | Station name as published by the source | required |
+| `TELEGRAM_BOT_TOKEN` | BotFather token (keep private) | required |
+| `TELEGRAM_CHAT_ID` | Destination chat | required |
+| `POLL_SECONDS` | Normal polling interval | 28800 (8 hours) |
+| `GOAL_POLL_SECONDS` | Polling interval after target reached | 300 |
+| `RETRY_SECONDS` | Delay after an HTTP or notification failure | 600 |
+| `GOAL_REPEAT_SECONDS` | Minimum time between repeated goal alerts; 0 disables repeats | 0 |
+
+Polling and retry intervals must be at least 60 seconds. Reminders are evaluated at polling time. Alert state is in memory and resets if the process restarts. No Telegram acknowledgement handler is implemented. Keep `.env` private and never commit real credentials.
+
+## Docker
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate  # Linux/macOS
-venv\Scripts\activate     # Windows
+docker build -t lotify .
+docker run --rm --env-file .env lotify
 ```
 
-### 3. Instalar dependencias
+The existing Heroku `Procfile` defines a worker process. Set environment variables in the deployment platform instead of uploading `.env`; verify supported Python runtimes before deployment.
+
+## Development and testing
+
 ```bash
-pip install -r requirements.txt
+python -m unittest discover -s tests -v
 ```
 
-### 4. Configurar variables de entorno
-Crea un archivo `.env` en el directorio raíz con las siguientes variables:
-```env
-TARGET_LOT=220
-TARGET_COMISARIA=COMISARÍA DE LORCA
-TELEGRAM_BOT_TOKEN=tu_telegram_bot_token
-TELEGRAM_CHAT_ID=tu_chat_id
-```
+Tests use synthetic HTML and mocked HTTP requests; they do not contact Telegram or the source site. The parser supports the original text layout and simple table rows; changes in the real source layout may require updates. Ambiguous results are not reported as confirmed batches.
 
-### 5. Ejecutar localmente
-Ejecuta el bot con:
-```bash
-python bot.py
-```
+## Reach and responsible use
 
-## Despliegue en Heroku ☁️
+Lotify addresses a practical information-access problem for people following published TIE batch updates. Its parsing, scheduling and notification code can be adapted for other legitimate public-information monitoring applications. No verified usage or adoption statistics are claimed.
 
-### 1. Crear una aplicación en Heroku
-1. Ve a [Heroku](https://www.heroku.com/) e inicia sesión.
-2. Crea una nueva aplicación.
+Source: [Extranjería Murcia — lotes recibidos](https://www.extranjeriamurcia.com/lotes-recibidos). Respect the source website's terms and access policies, keep request frequency low, and verify administrative information directly with the relevant authorities. This tool is not an official service and is not a substitute for official notices.
 
-### 2. Subir el proyecto
-Asegúrate de que tu repositorio esté configurado correctamente:
-```bash
-git init
-git add .
-git commit -m "Primera versión del bot"
-heroku git:remote -a nombre-de-tu-aplicacion
-git push heroku main
-```
+## Español
 
-### 3. Configurar variables de entorno en Heroku
-En la pestaña **Settings** de tu aplicación en Heroku, agrega las variables de entorno desde el archivo `.env`.
+Lotify permite consultar periódicamente los lotes de TIE publicados para una comisaría de Murcia y enviar avisos por Telegram cuando se alcanza el objetivo. Configura tus variables en `.env`; ejecuta `python bot.py` y consulta siempre la información oficial antes de tomar decisiones administrativas. Los avisos repetidos de objetivo están desactivados por defecto y pueden configurarse con `GOAL_REPEAT_SECONDS`.
 
-### 4. Verificar que funciona
-Activa el dyno `worker` en la pestaña **Resources** y revisa los logs para confirmar que el bot se está ejecutando.
+Contribuciones: [CONTRIBUTING.md](CONTRIBUTING.md). Seguridad: [SECURITY.md](SECURITY.md).
 
-## Estructura del proyecto 📂
-```
-bot/
-├── bot.py                 # Código principal del bot
-├── requirements.txt       # Dependencias del proyecto
-├── runtime.txt            # Versión de Python para Heroku
-├── Procfile               # Archivo de configuración para Heroku
-└── .env                   # Variables de entorno (no se sube al repositorio)
-```
+## License
 
-## Contribuir 🛠️
-1. Haz un fork del proyecto.
-2. Crea una rama nueva: `git checkout -b feature/nueva-funcionalidad`.
-3. Realiza tus cambios y haz un commit: `git commit -m "Agregar nueva funcionalidad"`.
-4. Envía tus cambios: `git push origin feature/nueva-funcionalidad`.
-5. Crea un pull request.
-
-## Licencia 📜
-Este proyecto está bajo la Licencia MIT. Puedes ver más detalles en el archivo [LICENSE](LICENSE).
-
-## Contacto 📧
-Cualquier duda o sugerencia, no dudes en contactarme. 😊
+[MIT](LICENSE).
